@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: development
+resources:
+  - ../../base
+configMapGenerator:
+  - name: enterpriseapi-config
+    literals:
+      - ASPNETCORE_ENVIRONMENT=Development
+patches:
+  - target:
+      group: gateway.networking.k8s.io
+      version: v1
+      kind: HTTPRoute
+      name: enterpriseapi
+    patch: |-
+      - op: replace
+        path: /spec/hostnames/0
+        value: dev.example.com
