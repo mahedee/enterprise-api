@@ -1,0 +1,17 @@
+name: Deploy qa
+on:
+  push:
+    branches: [qa]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy-reusable.yml
+    with:
+      environment: qa
+      namespace: qa
+      overlay: qa
+      image_tag: ${{ github.sha }}
+    secrets: inherit
