@@ -1,0 +1,118 @@
+name: Reusable build and deploy
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      namespace:
+        required: true
+        type: string
+      overlay:
+        required: true
+        type: string
+      image_tag:
+        required: true
+        type: string
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
+      ACR_NAME:
+        required: true
+      AKS_NAME:
+        required: true
+      AZURE_RESOURCE_GROUP:
+        required: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.405
+      - run: dotnet restore tests/EnterpriseApi.Tests/EnterpriseApi.Tests.csproj
+      - run: dotnet build tests/EnterpriseApi.Tests/EnterpriseApi.Tests.csproj -c Release --no-restore
+      - run: dotnet test tests/EnterpriseApi.Tests/EnterpriseApi.Tests.csproj -c Release --no-build
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Login to ACR
+        run: az acr login --name "${{ secrets.ACR_NAME }}"
+      - name: Build and push immutable image
+        env:
+          ACR_NAME: ${{ secrets.ACR_NAME }}
+          COMMIT_SHA: ${{ github.sha }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          IMAGE="$ACR_NAME.azurecr.io/enterpriseapi"
+          ENV_TAG="$ENVIRONMENT-$COMMIT_SHA"
+          docker build --label org.opencontainers.image.revision="$COMMIT_SHA" -t "$IMAGE:$COMMIT_SHA" -t "$IMAGE:$ENV_TAG" .
+      - name: Scan container image for HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          scan-ref: ${{ secrets.ACR_NAME }}.azurecr.io/enterpriseapi:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 1
+      - name: Push image tags to ACR
+        env:
+          ACR_NAME: ${{ secrets.ACR_NAME }}
+          COMMIT_SHA: ${{ github.sha }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          IMAGE="$ACR_NAME.azurecr.io/enterpriseapi"
+          docker push "$IMAGE:$COMMIT_SHA"
+          docker push "$IMAGE:$ENVIRONMENT-$COMMIT_SHA"
+      - uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ secrets.AZURE_RESOURCE_GROUP }}
+          cluster-name: ${{ secrets.AKS_NAME }}
+      - name: Deploy to namespace
+        env:
+          ACR_NAME: ${{ secrets.ACR_NAME }}
+          IMAGE_TAG: ${{ inputs.environment }}-${{ inputs.image_tag }}
+          OVERLAY: ${{ inputs.overlay }}
+          NAMESPACE: ${{ inputs.namespace }}
+          COMMIT_SHA: ${{ github.sha }}
+          APP_API_KEY: ${{ secrets.APP_API_KEY }}
+        run: |
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          if [ -n "${APP_API_KEY:-}" ]; then
+            kubectl create secret generic enterpriseapi-secrets -n "$NAMESPACE" \
+              --from-literal=EXAMPLE_API_KEY="$APP_API_KEY" \
+              --dry-run=client -o yaml | kubectl apply -f -
+          fi
+          kubectl kustomize "k8s/overlays/$OVERLAY" \
+            | sed "s|image: enterpriseapi:latest|image: $ACR_NAME.azurecr.io/enterpriseapi:$IMAGE_TAG|" \
+            | kubectl apply -f -
+          kubectl set env deployment/enterpriseapi GIT_COMMIT="$COMMIT_SHA" -n "$NAMESPACE"
+          kubectl rollout status deployment/enterpriseapi -n "$NAMESPACE" --timeout=180s
+      - name: Smoke test public endpoint
+        env:
+          OVERLAY: ${{ inputs.overlay }}
+        run: |
+          case "$OVERLAY" in
+            dev) HOST=dev.example.com;;
+            qa) HOST=qa.example.com;;
+            uat) HOST=uat.example.com;;
+            staging) HOST=staging.example.com;;
+            production) HOST=www.example.com;;
+          esac
+          echo "DNS must point $HOST to the Gateway external IP before this step can pass."
+          for attempt in $(seq 1 18); do
+            if curl --fail --silent --show-error "http://$HOST/health"; then exit 0; fi
+            sleep 10
+          done
+          exit 1
