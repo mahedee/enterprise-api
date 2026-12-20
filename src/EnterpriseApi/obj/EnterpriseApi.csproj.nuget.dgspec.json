@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "D:\\Projects\\GitHub\\EnterpriseApi\\src\\EnterpriseApi\\EnterpriseApi.csproj": {}
+    "D:\\Projects\\GitHub\\enterprise-api\\src\\EnterpriseApi\\EnterpriseApi.csproj": {}
   },
   "projects": {
-    "D:\\Projects\\GitHub\\EnterpriseApi\\src\\EnterpriseApi\\EnterpriseApi.csproj": {
+    "D:\\Projects\\GitHub\\enterprise-api\\src\\EnterpriseApi\\EnterpriseApi.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\Projects\\GitHub\\EnterpriseApi\\src\\EnterpriseApi\\EnterpriseApi.csproj",
+        "projectUniqueName": "D:\\Projects\\GitHub\\enterprise-api\\src\\EnterpriseApi\\EnterpriseApi.csproj",
         "projectName": "EnterpriseApi",
-        "projectPath": "D:\\Projects\\GitHub\\EnterpriseApi\\src\\EnterpriseApi\\EnterpriseApi.csproj",
+        "projectPath": "D:\\Projects\\GitHub\\enterprise-api\\src\\EnterpriseApi\\EnterpriseApi.csproj",
         "packagesPath": "C:\\Users\\mahedee\\.nuget\\packages\\",
-        "outputPath": "D:\\Projects\\GitHub\\EnterpriseApi\\src\\EnterpriseApi\\obj\\",
+        "outputPath": "D:\\Projects\\GitHub\\enterprise-api\\src\\EnterpriseApi\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
