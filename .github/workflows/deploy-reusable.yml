@@ -75,7 +75,7 @@ jobs:
           IMAGE="$ACR_NAME.azurecr.io/enterpriseapi"
           docker push "$IMAGE:$COMMIT_SHA"
           docker push "$IMAGE:$ENVIRONMENT-$COMMIT_SHA"
-      - uses: azure/aks-set-context@v4
+      - uses: azure/aks-set-context@v5
         with:
           resource-group: ${{ secrets.AZURE_RESOURCE_GROUP }}
           cluster-name: ${{ secrets.AKS_NAME }}
