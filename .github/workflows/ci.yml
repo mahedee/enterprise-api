@@ -18,7 +18,7 @@ jobs:
       - run: dotnet restore tests/EnterpriseApi.Tests/EnterpriseApi.Tests.csproj
       - run: dotnet build tests/EnterpriseApi.Tests/EnterpriseApi.Tests.csproj --configuration Release --no-restore
       - run: dotnet test tests/EnterpriseApi.Tests/EnterpriseApi.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
