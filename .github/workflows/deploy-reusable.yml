@@ -110,9 +110,11 @@ jobs:
             staging) HOST=staging.example.com;;
             production) HOST=www.example.com;;
           esac
-          echo "DNS must point $HOST to the Gateway external IP before this step can pass."
+          GATEWAY_IP=$(kubectl get gateway enterprise-gateway -n gateway-system \
+            -o jsonpath='{.status.addresses[0].value}')
+          echo "Testing $HOST through Gateway IP $GATEWAY_IP"
           for attempt in $(seq 1 18); do
-            if curl --fail --silent --show-error "http://$HOST/health"; then exit 0; fi
+            if curl --fail --silent --show-error -H "Host: $HOST" "http://$GATEWAY_IP/health"; then exit 0; fi
             sleep 10
           done
           exit 1
