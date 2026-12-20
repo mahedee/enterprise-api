@@ -1,5 +1,5 @@
 # Build and publish with the .NET 10 SDK.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY ["src/EnterpriseApi/EnterpriseApi.csproj", "src/EnterpriseApi/"]
 RUN dotnet restore "src/EnterpriseApi/EnterpriseApi.csproj"
