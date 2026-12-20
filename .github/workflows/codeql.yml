@@ -1,0 +1,33 @@
+name: CodeQL
+on:
+  push:
+    branches: [dev, qa, uat, staging, main]
+  pull_request:
+    branches: [dev, qa, uat, staging, main]
+  schedule:
+    - cron: '23 4 * * 1'
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  analyze:
+    name: Analyze C#
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.405
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: manual
+      - name: Build
+        run: dotnet build tests/EnterpriseApi.Tests/EnterpriseApi.Tests.csproj --configuration Release --no-incremental
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:csharp
